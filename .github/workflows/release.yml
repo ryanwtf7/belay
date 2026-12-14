@@ -4,12 +4,19 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version to release (for example 0.1.0 or v0.1.0); must match Cargo.toml and CHANGELOG.md"
+        required: true
+        type: string
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -31,29 +38,54 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
-      - name: Verify tag matches crate version
+      - name: Resolve release tag
+        id: release
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            raw="$(printf '%s' "$INPUT_VERSION" | tr -d '[:space:]')"
+            tag="v${raw#v}"
+            if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+              echo "::error::invalid version '${raw}'; expected semver such as 0.1.0 or v0.1.0"
+              exit 1
+            fi
+            if [ "$GITHUB_REF" != "refs/heads/master" ]; then
+              echo "::error::manual releases must run from master (got ${GITHUB_REF})"
+              exit 1
+            fi
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify tag matches crate version
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
           version="$(cargo metadata --no-deps --format-version 1 \
             | jq -r '.packages[] | select(.name == "belay-mcp") | .version')"
-          if [ "$tag" != "$version" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} does not match crate version ${version}"
+          if [ "$RELEASE_VERSION" != "$version" ]; then
+            echo "::error::version ${RELEASE_VERSION} does not match crate version ${version}; update Cargo.toml first"
             exit 1
           fi
-          echo "Releasing ${tag}"
+          echo "Releasing ${RELEASE_VERSION}"
 
       - name: Extract changelog
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME#v}"
-          awk -v version="$tag" '
+          awk -v version="$RELEASE_VERSION" '
             index($0, "## [" version "]") == 1 { capture = 1; next }
             capture && index($0, "## [") == 1 { exit }
             capture { print }
           ' CHANGELOG.md > release-notes.md
           if ! grep -q '[^[:space:]]' release-notes.md; then
-            echo "::error::CHANGELOG.md has no section for ${tag}"
+            echo "::error::CHANGELOG.md has no section for ${RELEASE_VERSION}"
             exit 1
           fi
 
@@ -61,10 +93,11 @@ jobs:
         run: cargo build --release --locked -p belay-mcp -p belayctl
 
       - name: Package release
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME#v}"
-          package="belay-v${tag}-x86_64-unknown-linux-gnu"
+          package="belay-v${RELEASE_VERSION}-x86_64-unknown-linux-gnu"
           mkdir -p "dist/${package}"
           install -m 0755 \
             target/release/belay-mcp \
@@ -75,16 +108,42 @@ jobs:
           tar -C dist -czf "dist/${package}.tar.gz" "${package}"
           (cd dist && sha256sum "${package}.tar.gz" > SHA256SUMS)
 
+      - name: Create release tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/${RELEASE_TAG}" >/dev/null; then
+            existing="$(git rev-list -n 1 "refs/tags/${RELEASE_TAG}")"
+            if [ "$existing" != "$(git rev-parse HEAD)" ]; then
+              echo "::error::tag ${RELEASE_TAG} already exists at ${existing}, not ${GITHUB_SHA}; bump version or delete tag"
+              exit 1
+            fi
+            echo "Tag ${RELEASE_TAG} already exists at HEAD"
+          else
+            git tag "${RELEASE_TAG}"
+            git push origin "refs/tags/${RELEASE_TAG}"
+          fi
+
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME#v}"
-          package="belay-v${tag}-x86_64-unknown-linux-gnu"
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "Belay ${tag}" \
+          package="belay-v${RELEASE_VERSION}-x86_64-unknown-linux-gnu"
+          gh release create "${RELEASE_TAG}" \
+            --title "Belay ${RELEASE_VERSION}" \
             --notes-file release-notes.md \
             --verify-tag \
             "dist/${package}.tar.gz" \
             dist/SHA256SUMS
+
+      - name: Trigger container package
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: gh workflow run package.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_TAG"

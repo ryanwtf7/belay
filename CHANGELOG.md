@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI documentation build and `cargo-deny` dependency policy check.
 - Tag-driven release workflow: version verification, changelog extraction,
   binary tarball, and `SHA256SUMS`.
+- Manual `workflow_dispatch` release trigger with version input, tag creation,
+  and container image workflow dispatch.
 - Container image publishing to GHCR with semver and commit tags.
 - CodeQL analysis for Rust and GitHub Actions workflows.
 - Multi-stage `Dockerfile` for `belay-mcp`.

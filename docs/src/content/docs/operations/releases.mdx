@@ -14,24 +14,34 @@ the version crosses a minor or major boundary.
 1. Update the version and path constraints.
 2. Add `## [x.y.z] - YYYY-MM-DD` to `CHANGELOG.md`.
 3. Commit.
-4. Tag and push:
+4. Push the commit, then either push a tag or run the workflow manually.
 
-   ```bash
-   git tag vX.Y.Z
-   git push origin vX.Y.Z
-   ```
+Manual tag push:
+
+```bash
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+Or open **Actions → Release → Run workflow**, choose `master`, and enter the
+version (for example `0.1.0`). The workflow creates and pushes `vX.Y.Z` after
+its checks pass.
 
 ## Release workflow
 
-`.github/workflows/release.yml` runs on `v*` tags:
+`.github/workflows/release.yml` runs on `v*` tags and on manual
+`workflow_dispatch`:
 
-- Verifies the tag equals the crate version.
+- Resolves and validates the release version.
+- Verifies the version equals the crate version.
 - Extracts the matching changelog section.
 - Builds `belay-mcp` and `belayctl`.
-- Packages a tarball with config, docs, deploy files, and `SHA256SUMS`.
+- Packages a tarball with README, changelog, license, config, deploy files,
+  and `SHA256SUMS`.
 - Creates the GitHub release with the changelog as notes.
+- Triggers the container image workflow for manual releases.
 
-A mismatched tag or a missing changelog section fails the release.
+A mismatched version or a missing changelog section fails the release.
 
 ## Container image
 
