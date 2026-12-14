@@ -317,12 +317,30 @@ impl Harness {
         protocol: Option<&str>,
         body: serde_json::Value,
     ) -> (StatusCode, reqwest::header::HeaderMap, String) {
+        self.rpc_with_header(
+            AUTHORIZATION,
+            format!("Bearer {token}"),
+            session,
+            protocol,
+            body,
+        )
+        .await
+    }
+
+    async fn rpc_with_header(
+        &self,
+        header_name: reqwest::header::HeaderName,
+        header_value: String,
+        session: Option<&str>,
+        protocol: Option<&str>,
+        body: serde_json::Value,
+    ) -> (StatusCode, reqwest::header::HeaderMap, String) {
         let mut request = self
             .http
             .post(format!("{}/mcp", self.base))
             .header(ACCEPT, "application/json, text/event-stream")
             .header(CONTENT_TYPE, "application/json")
-            .header(AUTHORIZATION, format!("Bearer {token}"))
+            .header(header_name, header_value)
             .body(body.to_string());
         if let Some(session) = session {
             request = request.header("mcp-session-id", session);
@@ -440,6 +458,33 @@ async fn m0_connector_flow() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+
+    // Static API-key auth works via X-API-Key with a raw token or Bearer prefix.
+    for value in [access.clone(), format!("Bearer {access}")] {
+        let (status, _, body) = harness
+            .rpc_with_header(
+                reqwest::header::HeaderName::from_static("x-api-key"),
+                value,
+                None,
+                None,
+                serde_json::json!({
+                    "jsonrpc": "2.0",
+                    "id": 10,
+                    "method": "initialize",
+                    "params": {
+                        "protocolVersion": "2026-07-28",
+                        "capabilities": {},
+                        "clientInfo": {"name": "belay-test", "version": "0.1"}
+                    }
+                }),
+            )
+            .await;
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "x-api-key initialize failed: {body}"
+        );
+    }
 
     // MCP handshake and ping.
     let (session, init) = harness.initialize(&access).await;

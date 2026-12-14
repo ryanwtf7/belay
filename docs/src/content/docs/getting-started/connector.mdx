@@ -52,6 +52,11 @@ Discovery endpoints:
 The flow is OAuth 2.1 authorization code with PKCE S256 and dynamic client
 registration. The login page asks for the owner password and a TOTP code.
 
+For a static token instead, choose the connector's API key / static credential
+option and send `X-API-Key: <token>` (or `Authorization: Bearer <token>` when
+using a custom auth header). Do not add a custom `Authorization` header while
+OAuth sign-in is enabled; Claude reserves that header for its own OAuth token.
+
 ## 4. Verify the token
 
 `ping` should return the resource and the scopes of the token:

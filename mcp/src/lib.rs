@@ -16,7 +16,7 @@ pub mod tools;
 use std::sync::Arc;
 
 use anyhow::Context;
-use axum::http::{header, HeaderValue, Request, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, Request, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -141,15 +141,7 @@ pub async fn require_bearer(
         )
             .into_response();
     }
-    let token = request
-        .headers()
-        .get(header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.strip_prefix("Bearer "))
-        .map(str::trim)
-        .filter(|token| !token.is_empty());
-
-    let Some(token) = token else {
+    let Some(token) = bearer_token(request.headers()) else {
         return challenge(&state, "missing bearer token");
     };
     match state.auth.verify_access_token(token) {
@@ -162,6 +154,46 @@ pub async fn require_bearer(
             challenge(&state, "invalid or expired token")
         }
     }
+}
+
+#[cfg(test)]
+mod bearer_tests {
+    use super::*;
+
+    #[test]
+    fn accepts_api_key_header_with_optional_bearer_prefix() {
+        let mut headers = HeaderMap::new();
+        headers.insert("x-api-key", HeaderValue::from_static("raw-token"));
+        assert_eq!(bearer_token(&headers), Some("raw-token"));
+
+        headers.insert("x-api-key", HeaderValue::from_static("Bearer prefixed"));
+        assert_eq!(bearer_token(&headers), Some("prefixed"));
+
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static("Bearer auth"),
+        );
+        assert_eq!(bearer_token(&headers), Some("auth"));
+    }
+}
+
+fn bearer_token(headers: &HeaderMap) -> Option<&str> {
+    let authorization = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .map(str::trim)
+        .filter(|token| !token.is_empty());
+    if authorization.is_some() {
+        return authorization;
+    }
+
+    headers
+        .get("x-api-key")
+        .and_then(|value| value.to_str().ok())
+        .map(str::trim)
+        .map(|value| value.strip_prefix("Bearer ").unwrap_or(value).trim())
+        .filter(|token| !token.is_empty())
 }
 
 fn challenge(state: &AppState, reason: &str) -> Response {

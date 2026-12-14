@@ -30,6 +30,8 @@ uses a one-time nonce cookie bound to the authorization request.
 - HS256 JWT, 15-minute default lifetime, audience-bound.
 - Refresh tokens are opaque, hashed at rest, and rotate.
 - `Authorization: Bearer <token>` on every MCP request.
+- `X-API-Key: <token>` is also accepted for static-key clients. A `Bearer `
+  prefix in `X-API-Key` is optional.
 - A 401 includes `WWW-Authenticate` with `resource_metadata` and a scope hint.
 
 ## Scopes
