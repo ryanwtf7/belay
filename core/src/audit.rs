@@ -119,20 +119,26 @@ impl AuditLog {
 
     /// Verify the whole chain.
     pub fn verify(&self) -> AuditVerify {
-        match verify_file(&self.path) {
-            Ok(verify) => verify,
-            Err(error) => AuditVerify {
-                ok: false,
-                entries: 0,
-                broken_at: None,
-                message: error.to_string(),
-            },
-        }
+        verify_path(&self.path)
     }
 
     /// Path of the log file.
     pub fn path(&self) -> &Path {
         &self.path
+    }
+}
+
+/// Verify a chain without opening it for append. This is safe for read-only
+/// callers such as `belayctl doctor` running as root.
+pub fn verify_path(path: &Path) -> AuditVerify {
+    match verify_file(path) {
+        Ok(verify) => verify,
+        Err(error) => AuditVerify {
+            ok: false,
+            entries: 0,
+            broken_at: None,
+            message: error.to_string(),
+        },
     }
 }
 

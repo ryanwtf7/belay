@@ -4,17 +4,14 @@ use std::fmt;
 use std::str::FromStr;
 
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// An access tier granted by an OAuth scope.
 ///
 /// The variants are ordered from least to most privileged. A token holding a
 /// broader scope also satisfies requirements for narrower ones, so
 /// [`Scope::Root`] grants everything.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
-)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, JsonSchema)]
 pub enum Scope {
     /// Read-only access to sessions, files, logs, and events.
     Read,
@@ -52,6 +49,25 @@ impl Scope {
 impl fmt::Display for Scope {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for Scope {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for Scope {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        match value.as_str() {
+            "belay.read" | "read" => Ok(Scope::Read),
+            "belay.operate" | "operate" => Ok(Scope::Operate),
+            "belay.admin" | "admin" => Ok(Scope::Admin),
+            "belay.root" | "root" => Ok(Scope::Root),
+            other => Err(serde::de::Error::custom(format!("unknown scope: {other}"))),
+        }
     }
 }
 
@@ -155,5 +171,17 @@ mod tests {
     fn unknown_scope_is_rejected() {
         assert!(ScopeSet::parse("belay.read bogus").is_err());
         assert!(ScopeSet::parse("").unwrap().is_empty());
+    }
+
+    #[test]
+    fn serde_accepts_config_and_short_forms() {
+        let scope: Scope = serde_json::from_str("\"belay.read\"").unwrap();
+        assert_eq!(scope, Scope::Read);
+        let short: Scope = serde_json::from_str("\"operate\"").unwrap();
+        assert_eq!(short, Scope::Operate);
+        assert_eq!(
+            serde_json::to_string(&Scope::Root).unwrap(),
+            "\"belay.root\""
+        );
     }
 }

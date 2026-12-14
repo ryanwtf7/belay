@@ -491,4 +491,13 @@ mod tests {
     fn resource_url_joins_origin_and_path() {
         assert_eq!(sample().resource_url(), "https://belay.example.com/mcp");
     }
+
+    #[test]
+    fn rendered_config_parses_with_documented_scopes() {
+        let rendered = Config::render("https://belay.example.com");
+        let config: Config = toml::from_str(&rendered).unwrap();
+        config.validate().unwrap();
+        assert!(config.auth.allowed_scopes.contains(&Scope::Read));
+        assert!(config.auth.allowed_scopes.contains(&Scope::Operate));
+    }
 }

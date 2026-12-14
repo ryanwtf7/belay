@@ -17,7 +17,7 @@ use belay_auth::secrets::{self, Secrets};
 use belay_auth::store::AuthStore;
 use belay_auth::tokens::scopes_from_names;
 use belay_auth::totp::TotpAuth;
-use belay_core::audit::AuditLog;
+use belay_core::audit;
 use belay_core::store::Store as StateStore;
 use belay_core::Config;
 use belay_proto::ipc::ApprovalState;
@@ -285,19 +285,13 @@ fn cmd_doctor(config_path: &Path) -> Result<()> {
                     println!("  FAIL  state database: {error}");
                 }
             }
-            match AuditLog::open(config.audit_path()) {
-                Ok(log) => {
-                    let verify = log.verify();
-                    if verify.ok {
-                        println!("  ok    audit chain valid ({} entries)", verify.entries);
-                    } else {
-                        failures += 1;
-                        println!("  FAIL  audit chain: {}", verify.message);
-                    }
+            match audit::verify_path(&config.audit_path()) {
+                verify if verify.ok => {
+                    println!("  ok    audit chain valid ({} entries)", verify.entries);
                 }
-                Err(error) => {
+                verify => {
                     failures += 1;
-                    println!("  FAIL  audit log: {error}");
+                    println!("  FAIL  audit chain: {}", verify.message);
                 }
             }
             for path in [&config.paths.secrets_dir, &config.paths.state_dir] {
@@ -372,8 +366,7 @@ fn cmd_audit(config_path: &Path, args: AuditArgs) -> Result<()> {
     let config = Config::load(config_path)?;
     match args.action {
         AuditAction::Verify => {
-            let log = AuditLog::open(config.audit_path())?;
-            let verify = log.verify();
+            let verify = audit::verify_path(&config.audit_path());
             println!("{}", serde_json::to_string_pretty(&verify)?);
             if !verify.ok {
                 bail!("audit chain is invalid");
