@@ -190,7 +190,7 @@ version = "0.1.0"
 dependencies = [
  "argon2",
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "belay-proto",
  "getrandom 0.3.4",
  "hex",
@@ -224,7 +224,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "belay-auth",
  "belay-core",
  "belay-proto",

@@ -21,7 +21,7 @@ repository = "https://github.com/ryanwtf7/belay"
 anyhow = "1"
 argon2 = "0.6"
 axum = "0.8"
-base64 = "0.22"
+base64 = "0.23"
 clap = { version = "4", features = ["derive", "env"] }
 getrandom = "0.3"
 hex = "0.4"
