@@ -1,0 +1,12 @@
+# Claude Code. Installed as /etc/belay/agents.d/claude-code.toml.
+# Regexes are starting points; tune them against your actual CLI version.
+
+name = "claude-code"
+command = ["claude"]
+cwd_default = "/srv"
+backend = "tmux"                    # or "pty"
+restart = "on-failure"
+idle_ms = 4000
+ready_regex = "^[>›]\\s*$"
+approval_regex = "(?i)(allow|approve|do you want to|\\[y/n\\])"
+env = { TERM = "xterm-256color" }

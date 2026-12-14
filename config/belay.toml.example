@@ -1,0 +1,24 @@
+# Belay server configuration. Installed as /etc/belay/belay.toml (root:belay 0640).
+# `belayctl init` writes this file; edit it only while the service is stopped.
+
+[server]
+# Must stay loopback. Public exposure is Cloudflare Tunnel + Access only.
+bind = "127.0.0.1:8443"
+# Canonical origin of the connector. No trailing slash, no path.
+public_url = "https://belay.example.com"
+# MCP endpoint path.
+resource_path = "/mcp"
+
+[paths]
+state_dir = "/var/lib/belay"
+# Secrets are root:root 0700. The service receives copies via systemd
+# LoadCredential=, which is why it can read them while running as `belay`.
+secrets_dir = "/etc/belay/secrets"
+
+[auth]
+owner = "owner"
+access_token_ttl_s = 900
+refresh_token_ttl_s = 2592000
+# belay.root is deliberately absent. Grant it only for a specific session,
+# and remember that root still requires an out-of-band approval per command.
+allowed_scopes = ["belay.read", "belay.operate"]

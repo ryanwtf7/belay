@@ -1,0 +1,12 @@
+# Kiro CLI. Installed as /etc/belay/agents.d/kiro.toml.
+# Verify the binary name with `command -v kiro-cli` before enabling.
+
+name = "kiro"
+command = ["kiro-cli"]
+cwd_default = "/srv"
+backend = "tmux"
+restart = "on-failure"
+idle_ms = 4000
+ready_regex = "^\\s*[>›]\\s*$"
+approval_regex = "(?i)(allow|approve|permission|\\[y/n\\])"
+env = { TERM = "xterm-256color" }

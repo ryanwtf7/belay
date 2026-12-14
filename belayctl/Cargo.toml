@@ -1,0 +1,22 @@
+[package]
+name = "belayctl"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "belayctl"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+belay-auth = { path = "../auth" }
+belay-core = { path = "../core" }
+belay-proto = { path = "../proto" }
+clap = { workspace = true }
+hex = { workspace = true }
+rpassword = { workspace = true }
+toml = { workspace = true }
+url = { workspace = true }

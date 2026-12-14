@@ -1,0 +1,38 @@
+[package]
+name = "belay-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "belay-mcp"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+axum = { workspace = true }
+belay-auth = { path = "../auth" }
+belay-core = { path = "../core" }
+belay-proto = { path = "../proto" }
+clap = { workspace = true }
+rmcp = { workspace = true }
+schemars = { workspace = true }
+serde = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tower-http = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+url = { workspace = true }
+
+[dev-dependencies]
+base64 = { workspace = true }
+hex = { workspace = true }
+reqwest = { version = "0.12", default-features = false, features = ["json", "cookies", "rustls-tls"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+tempfile = "3"
+tokio = { workspace = true }
+url = { workspace = true }

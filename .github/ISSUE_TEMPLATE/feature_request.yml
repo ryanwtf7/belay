@@ -1,0 +1,60 @@
+name: Feature request
+description: Propose a change in behavior or scope
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you unable to do today, and why does it matter?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Describe the behavior you want, including the tool surface and access tier.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing tools, workarounds, or simpler designs.
+
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Access tier
+      description: Which tier should this feature require?
+      options:
+        - belay.read
+        - belay.operate
+        - belay.admin
+        - belay.root
+        - No new access
+    validations:
+      required: true
+
+  - type: textarea
+    id: security
+    attributes:
+      label: Security impact
+      description: >-
+        Does this change a trust boundary, add command execution, expose machine
+        output, or interact with root approvals? If none, say so.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and documentation for this request.
+          required: true
+        - label: I understand this project is pre-1.0 and the roadmap is maintained by the project owners.
+          required: true
