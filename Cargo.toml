@@ -23,7 +23,7 @@ argon2 = "0.6"
 axum = "0.8"
 base64 = "0.22"
 clap = { version = "4", features = ["derive", "env"] }
-getrandom = "0.3"
+getrandom = "0.4"
 hex = "0.4"
 jsonwebtoken = { version = "12", features = ["rust_crypto"] }
 rmcp = { version = "3.13", default-features = false, features = [
