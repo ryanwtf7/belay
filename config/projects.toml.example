@@ -1,0 +1,11 @@
+# Named projects (draft shape; wired up in M5).
+# Every project path must sit under policy.toml allowed_roots.
+
+[projects.anime-images]
+path = "/srv/anime-images"
+description = "Example project"
+# Tasks are executed by the operate tier. Commands run with cwd = path.
+[projects.anime-images.tasks]
+test = "cargo test"
+deploy = "git pull --ff-only && make deploy"
+logs = "journalctl -u anime-images -n 200 --no-pager"

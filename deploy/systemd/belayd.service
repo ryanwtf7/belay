@@ -1,0 +1,47 @@
+[Unit]
+Description=Belay session and job daemon
+Documentation=https://ryanwtf7.github.io/belay/project/architecture/
+After=network-online.target belay-root.service
+Wants=network-online.target
+Requires=belay-root.service
+
+[Service]
+Type=simple
+User=belay
+Group=belay
+ExecStart=/usr/local/bin/belayd --config /etc/belay/belay.toml
+Restart=on-failure
+RestartSec=2
+
+RuntimeDirectory=belay
+RuntimeDirectoryMode=0770
+StateDirectory=belay
+StateDirectoryMode=0750
+
+Environment=RUST_LOG=info,belay=info
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=false
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RemoveIPC=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+ReadOnlyPaths=/etc/belay
+ReadWritePaths=/var/lib/belay /run/belay
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

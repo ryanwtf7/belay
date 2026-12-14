@@ -1,0 +1,55 @@
+---
+title: Policy and reporting
+description: Supported versions, vulnerability reporting, and the deployment checklist.
+---
+
+## Supported versions
+
+Belay is pre-1.0. Security fixes target the latest `0.1.x` release and `master`.
+Older snapshots are unsupported.
+
+## Reporting
+
+Do not open a public issue for a vulnerability.
+
+Use private reporting:
+
+```
+https://github.com/ryanwtf7/belay/security/advisories/new
+```
+
+Include version or commit, component, reproduction, impact (root or secret
+disclosure), and any mitigation. Do not include live credentials, tunnel
+hostnames, private keys, or TOTP seeds. Redact logs.
+
+Targets: acknowledge within 3 business days, assess within 10, coordinated
+disclosure normally inside 90 days.
+
+## In scope
+
+- OAuth, PKCE, DCR, refresh rotation, bearer validation
+- Login, Argon2, TOTP replay, CSRF
+- Tool authorization and untrusted output
+- Path guard, command policy, approvals, audit chain
+- `belay-root` binding and privilege separation
+- Secret storage, systemd hardening, install scripts
+
+## Out of scope
+
+- Compromised host or root account
+- Stolen owner device, password, or authenticator
+- Misconfigured Tunnel/Access
+- Denial of service by the authenticated owner
+- Third-party agent CLIs and container images
+- Social engineering without a Belay code path
+
+## Deployment checklist
+
+- Keep `server.bind` on `127.0.0.1`.
+- Use Cloudflare Tunnel; open no inbound application port.
+- Scope Access to the browser login; bypass token and MCP paths.
+- Verify secrets are `root:root 0700`.
+- Run `belayctl doctor` after install and upgrades.
+- Keep `belay.root` out of `allowed_scopes` except for deliberate sessions.
+- Back up `/etc/belay` and `/var/lib/belay` as secrets.
+- Run `belayctl audit verify` after upgrades.

@@ -1,0 +1,79 @@
+---
+title: Connect Claude
+description: Cloudflare Tunnel, Access scoping, and the OAuth login.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+## 1. Create the tunnel
+
+```bash
+cloudflared tunnel create belay
+sudo cp <tunnel-id>.json /etc/cloudflared/
+```
+
+Copy `deploy/cloudflared/config.yml.example` to `/etc/cloudflared/config.yml`,
+set the tunnel UUID and hostname, then:
+
+```bash
+sudo systemctl enable --now cloudflared
+```
+
+The ingress must point at `http://127.0.0.1:8443`.
+
+## 2. Scope Cloudflare Access
+
+Create a self-hosted Access application for the hostname.
+
+- Allow the owner on `/oauth/authorize*` so the login page is interactive.
+- Bypass `/oauth/register`, `/oauth/token`, and `/mcp`; those use Belay's own
+  bearer tokens and one-time codes.
+
+<Aside type="note" title="Why the bypass">
+Claude connectors send OAuth bearer tokens, not Cloudflare service tokens. A
+hostname-wide Access policy that cannot pass service tokens will break the
+connector. Belay OAuth remains the gate on those paths.
+</Aside>
+
+## 3. Add the connector
+
+In Claude, add a custom connector:
+
+```
+https://belay.example.com/mcp
+```
+
+Discovery endpoints:
+
+- `/.well-known/oauth-protected-resource`
+- `/.well-known/oauth-protected-resource/mcp`
+- `/.well-known/oauth-authorization-server`
+
+The flow is OAuth 2.1 authorization code with PKCE S256 and dynamic client
+registration. The login page asks for the owner password and a TOTP code.
+
+## 4. Verify the token
+
+`ping` should return the resource and the scopes of the token:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "server": "belay-mcp",
+    "subject": "owner",
+    "scopes": ["belay.read", "belay.operate"],
+    "resource": "https://belay.example.com/mcp"
+  }
+}
+```
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| 401 with a discovery challenge | Token missing or expired; the header points at the resource metadata |
+| 403 after login | Token lacks the tool's scope; check `allowed_scopes` |
+| Login page loops | Cookie blocked; the login nonce is a SameSite=Lax cookie |
+| Connector cannot reach `/oauth/token` | Access policy is blocking the machine path |
+| `belayd` unavailable | `journalctl -u belayd -n 100` |

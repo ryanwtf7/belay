@@ -1,0 +1,56 @@
+---
+title: Contributing
+description: Development setup, tests, conventions, and security-sensitive changes.
+---
+
+The canonical guide is [`CONTRIBUTING.md`](https://github.com/ryanwtf7/belay/blob/master/CONTRIBUTING.md)
+in the repository. This page is the short version.
+
+## Setup
+
+```bash
+git clone https://github.com/ryanwtf7/belay.git
+cd belay
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+Rust stable, edition 2021, `#![forbid(unsafe_code)]`. No `unwrap`, `expect`, or
+panic outside tests.
+
+## Layout
+
+| Directory | Purpose |
+| --- | --- |
+| `proto/` | Shared scopes, envelopes, IPC types |
+| `core/` | Store, audit, policy, sessions, jobs, fs/git/system |
+| `auth/` | OAuth 2.1, PKCE, TOTP, Argon2, JWT |
+| `mcp/` | MCP server, tools, resources, prompts |
+| `belayd/` | Daemon |
+| `root/` | Privileged helper |
+| `belayctl/` | Admin CLI |
+| `docs-site/` | Astro + Starlight documentation |
+
+## Rules
+
+- One concern per pull request.
+- New behavior gets a test; security-sensitive changes get a negative test.
+- Machine output goes through redaction and the `untrusted` envelope.
+- New tools are added to the tool catalog with scope and arguments.
+- Security invariants in `SECURITY.md` are not negotiable.
+
+## Commits
+
+Conventional Commits, imperative subject, 72 characters or fewer. No generated
+attribution footers.
+
+## Security changes
+
+Authentication, token validation, login, path guard, command policy, approvals,
+audit chain, and `belay-root` changes require a threat considered, negative
+tests, and a threat-model update when the control or accepted risk changes.
+
+## License
+
+Apache-2.0. Contributions are accepted under the same terms.

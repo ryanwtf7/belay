@@ -1,0 +1,90 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Verify tag matches crate version
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "belay-mcp") | .version')"
+          if [ "$tag" != "$version" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match crate version ${version}"
+            exit 1
+          fi
+          echo "Releasing ${tag}"
+
+      - name: Extract changelog
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          awk -v version="$tag" '
+            index($0, "## [" version "]") == 1 { capture = 1; next }
+            capture && index($0, "## [") == 1 { exit }
+            capture { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no section for ${tag}"
+            exit 1
+          fi
+
+      - name: Build release binaries
+        run: cargo build --release --locked -p belay-mcp -p belayctl
+
+      - name: Package release
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          package="belay-v${tag}-x86_64-unknown-linux-gnu"
+          mkdir -p "dist/${package}"
+          install -m 0755 \
+            target/release/belay-mcp \
+            target/release/belayctl \
+            "dist/${package}/"
+          cp README.md CHANGELOG.md SECURITY.md LICENSE NOTICE "dist/${package}/"
+          cp -r config deploy "dist/${package}/"
+          tar -C dist -czf "dist/${package}.tar.gz" "${package}"
+          (cd dist && sha256sum "${package}.tar.gz" > SHA256SUMS)
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          package="belay-v${tag}-x86_64-unknown-linux-gnu"
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "Belay ${tag}" \
+            --notes-file release-notes.md \
+            --verify-tag \
+            "dist/${package}.tar.gz" \
+            dist/SHA256SUMS

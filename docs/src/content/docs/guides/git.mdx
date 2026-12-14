@@ -1,0 +1,28 @@
+---
+title: Git
+description: Status, diff, log, pull, commit, and push for project repositories.
+---
+
+Git shells out to the installed binary with `-C <path>`. The path must be inside
+the policy roots.
+
+| Tool | Scope | Behavior |
+| --- | --- | --- |
+| `git_status` | read | `git status --porcelain=v1 --branch` |
+| `git_diff` | read | `git diff`, optional `staged` |
+| `git_log` | read | One-line log, limited to 200 |
+| `git_pull` | operate | `git pull --ff-only` |
+| `git_commit` | operate | `git add -A`, then commit with the given message |
+| `git_push` | operate | `git push` on the current branch |
+
+Output is machine text and is marked `untrusted`. Credentials come from the
+`belay` user's environment, SSH agent, or git credential helper. Belay does not
+store git tokens.
+
+## Safety notes
+
+- `git_commit` stages everything, including untracked files. Review `git_status`
+  first.
+- `git_pull` refuses merges; a dirty or diverged tree fails.
+- Write operations require `belay.operate`; keep `belay.admin` out of the daily
+  connector.

@@ -1,0 +1,9 @@
+/target
+*.log
+/tmp
+/dist
+/release-notes.md
+/docs/node_modules
+/docs/dist
+/docs/.astro
+.DS_Store

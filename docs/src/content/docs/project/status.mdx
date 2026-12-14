@@ -1,0 +1,63 @@
+---
+title: Milestones
+description: What is implemented, what is tested, and what is deliberately deferred.
+---
+
+## Status
+
+| Milestone | Scope | Status |
+| --- | --- | --- |
+| M0 | Workspace, loopback MCP, OAuth + TOTP, systemd | Complete |
+| M1 | Daemon IPC, SQLite, audit chain, detached jobs | Complete |
+| M2 | PTY sessions, cursors, screens | Complete |
+| M3 | tmux backend, adoption, detection | Complete |
+| M4 | Event journal, watches, notifications | Complete |
+| M5 | File jail, projects, git, system, Docker | Complete |
+| M6 | Root helper, approvals, policy | Complete |
+| M7 | Rate limits, redaction, lockdown, audit verify | Complete |
+| M8 | Multi-VPS hub | Deferred |
+
+## What that means in practice
+
+You can, from Claude:
+
+- Start and drive agent CLIs; read every byte across hours.
+- Start long jobs, close the app, and read logs and exit codes later.
+- Get an inbox of what happened while away.
+- Read and write files inside allowed roots, with symlink escape rejection.
+- Run named project tasks, git reads and writes, systemd and Docker reads.
+- Request root commands that only run after an approval outside the chat.
+
+## Honest limits
+
+- **Root is the universal escape hatch.** Without `belay.root`, Belay exposes
+  the tools listed above, not every possible VPS action. Root commands can do
+  anything, but each one needs approval.
+- **No multi-VPS hub.** One connector manages one VPS. Every table carries a
+  `host` column so M8 is additive.
+- **PTY restart.** Agents on the tmux backend survive daemon restarts; PTY
+  sessions do not.
+- **No CIMD.** DCR is implemented; the newer Client ID Metadata Document flow is
+  deferred.
+- **No continuous fuzzing.** IPC, path guard, redaction, and policy have unit and
+  adversarial tests, but there is no `cargo fuzz` target running in CI.
+- **Encryption is transport-level.** Claude ↔ Cloudflare ↔ tunnel ↔ loopback is
+  TLS at the edge and an encrypted tunnel; the loopback hop is plaintext inside
+  the host. There is no application-layer end-to-end encryption beyond that.
+
+## Tests
+
+The workspace runs 70+ tests:
+
+- Auth: PKCE, JWT audience/expiry, TOTP replay, Argon2, redirect policy, nonce
+  binding, DCR.
+- Core: store, audit tamper detection, policy hierarchy, path jail, symlink and
+  traversal escapes, file patch binding, git, system validation.
+- Jobs: success, failure, stderr, cursors, timeout, kill, approval-required.
+- Sessions: PTY send/read/screen, compaction expiry, tmux adoption.
+- MCP: end-to-end OAuth login, token refresh, code replay, daemon-backed jobs,
+  sessions, watches, file jail, approvals, lockdown, panic.
+- Root: stdout/stderr/exit capture, cleared environment, command hash binding.
+
+CI also runs rustdoc with warnings denied, clippy with warnings denied,
+`cargo-deny`, and CodeQL.

@@ -1,0 +1,59 @@
+---
+title: Authentication
+description: OAuth 2.1, PKCE, TOTP, token lifetimes, scopes, and revocation.
+---
+
+## Discovery
+
+The MCP resource publishes RFC 9728 metadata:
+
+- `/.well-known/oauth-protected-resource`
+- `/.well-known/oauth-protected-resource/mcp`
+
+The authorization server publishes RFC 8414 metadata at
+`/.well-known/oauth-authorization-server`.
+
+## Flow
+
+1. Client registers through `/oauth/register` (dynamic client registration).
+2. `/oauth/authorize` validates the exact redirect URI and a PKCE S256 challenge.
+3. The owner logs in with the Argon2id password and a TOTP code.
+4. A one-time code is issued and exchanged at `/oauth/token`.
+5. Access and refresh tokens are returned. Refresh tokens rotate on every use.
+
+Codes expire after five minutes. TOTP steps are recorded in SQLite; a replayed
+step is rejected. Five failed logins lock login for 60 seconds. The login form
+uses a one-time nonce cookie bound to the authorization request.
+
+## Tokens
+
+- HS256 JWT, 15-minute default lifetime, audience-bound.
+- Refresh tokens are opaque, hashed at rest, and rotate.
+- `Authorization: Bearer <token>` on every MCP request.
+- A 401 includes `WWW-Authenticate` with `resource_metadata` and a scope hint.
+
+## Scopes
+
+| Scope | Grants |
+| --- | --- |
+| `belay.read` | lists, reads, tails, status |
+| `belay.operate` | send input, start jobs, git writes, restarts |
+| `belay.admin` | file writes, notification test, audit verify, lockdown |
+| `belay.root` | root requests and approved execution |
+
+A broader scope implies narrower ones. Root is not in the default
+`allowed_scopes`; enable it only for a deliberate session.
+
+## Revocation
+
+- Rotating `oauth_signing.key` invalidates every access token.
+- `belayctl panic` removes refresh tokens, rotates the key, and stops
+  `belay-mcp`.
+- `belayctl unlock` clears panic/lockdown and starts the server; clients must
+  authenticate again.
+
+## Deferred
+
+Client ID Metadata Documents (CIMD) is preferred by the newest MCP authorization
+spec. Belay implements DCR, which current Claude connectors use. CIMD needs an
+SSRF-safe fetcher.

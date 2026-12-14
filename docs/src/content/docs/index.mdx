@@ -1,0 +1,92 @@
+---
+title: MCP control plane
+description: An MCP control plane for a VPS. Durable agent sessions, background jobs, and approval-gated root access for Claude.
+template: splash
+hero:
+  title: Belay
+  tagline: Run agents and jobs on your VPS from Claude web or mobile. State stays on the machine, every read is lossless, and root needs an approval from outside the chat.
+  image:
+    file: ../../assets/hero.svg
+    alt: Claude talks to a VPS daemon over a tunnel; root commands pass through an approval gate.
+  actions:
+    - text: Quickstart
+      link: /belay/getting-started/quickstart/
+      icon: right-arrow
+      variant: primary
+    - text: Tool catalog
+      link: /belay/reference/tools/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<div class="stat-strip">
+  <div><strong>M0–M7</strong><span>implemented</span></div>
+  <div><strong>74</strong><span>tests</span></div>
+  <div><strong>Rust</strong><span>stable, no unsafe</span></div>
+  <div><strong>Apache-2.0</strong><span>license</span></div>
+</div>
+
+<CardGrid>
+  <Card title="Sessions that survive" icon="server">
+    Agents run in a daemon on the VPS. Close Claude, reconnect hours later, and
+    read every byte since your last cursor.
+  </Card>
+  <Card title="Jobs, not tool timeouts" icon="rocket">
+    Start a detached job, walk away, and check the exit code later. Logs are
+    capped and cursored.
+  </Card>
+  <Card title="One inbox" icon="list-format">
+    `events_since` answers what happened while you were away: agent idle,
+    approval needed, job finished, watch matched.
+  </Card>
+  <Card title="Root behind a gate" icon="padlock">
+    `root_exec` only creates an approval. The owner approves over SSH with TOTP
+    or a Telegram button, and the exact command runs once.
+  </Card>
+</CardGrid>
+
+## How it works
+
+```text
+Claude web / mobile
+  │ HTTPS + OAuth
+Cloudflare Tunnel + Access  ──►  127.0.0.1:8443
+  │
+belay-mcp   stateless MCP server        user: belay
+  │ /run/belay/belayd.sock
+belayd      sessions, jobs, events      user: belay
+  │ /run/belay/root.sock
+belay-root  privileged helper           user: root
+```
+
+Long-lived state belongs to `belayd`, not the tool call. That is what makes
+hours-later check-ins and detached jobs work.
+
+## Start in three commands
+
+```bash
+git clone https://github.com/ryanwtf7/belay.git /opt/belay
+cd /opt/belay && sudo ./deploy/install.sh
+sudo belayctl init
+```
+
+Then expose the loopback server through Cloudflare Tunnel and add
+`https://<hostname>/mcp` as a Claude connector.
+
+## Read next
+
+<CardGrid>
+  <Card title="Architecture" icon="open-book">
+    [Daemon split, cursor model, session backends, and the approval path.](/belay/project/architecture/)
+  </Card>
+  <Card title="Threat model" icon="approve-check">
+    [Assets, adversaries, controls, and the gaps that are still open.](/belay/security/threat-model/)
+  </Card>
+  <Card title="Runbook" icon="setting">
+    [Logs, backups, notifications, kill switches, and common failures.](/belay/operations/runbook/)
+  </Card>
+  <Card title="Milestones" icon="list-format">
+    [What is complete, what is deferred, and what is honestly missing.](/belay/project/status/)
+  </Card>
+</CardGrid>

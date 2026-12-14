@@ -1,0 +1,62 @@
+---
+title: Quickstart
+description: Install Belay, start the services, connect Claude, and verify a call.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+<Steps>
+
+1. **Clone and install**
+
+   ```bash
+   git clone https://github.com/ryanwtf7/belay.git /opt/belay
+   cd /opt/belay
+   sudo ./deploy/install.sh
+   ```
+
+2. **Initialize secrets and state**
+
+   ```bash
+   sudo belayctl init
+   ```
+
+   You will be asked for the public origin, an owner password, and a TOTP
+   enrollment URL. Save the TOTP URL before closing the terminal.
+
+3. **Start the services**
+
+   ```bash
+   sudo systemctl enable --now belay-root belayd belay-mcp
+   sudo belayctl doctor
+   ```
+
+4. **Publish it through a tunnel**
+
+   Follow [Connect Claude](/belay/getting-started/connector/). The MCP server binds
+   `127.0.0.1:8443`; it is never exposed directly.
+
+5. **Verify**
+
+   ```bash
+   TOKEN=$(sudo belayctl token --scope belay.read --ttl 300)
+   curl -s -X POST http://127.0.0.1:8443/mcp \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json, text/event-stream" \
+     -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"ping","arguments":{}}}'
+   ```
+
+</Steps>
+
+<Aside type="caution" title="Before you expose anything">
+Cloudflare Access is a second gate, not a replacement for the Belay login. Keep
+`belay.root` out of `allowed_scopes` until you deliberately need it. Every root
+command still needs an out-of-band approval.
+</Aside>
+
+## Next
+
+- [Install details](/belay/getting-started/installation/)
+- [Tool catalog](/belay/reference/tools/)
+- [Threat model](/belay/security/threat-model/)

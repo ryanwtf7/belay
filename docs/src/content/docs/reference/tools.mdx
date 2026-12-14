@@ -1,0 +1,26 @@
+---
+title: Tool catalog
+description: Every MCP tool, its scope, arguments, and result shape.
+---
+
+import ToolCatalog from '../../../components/ToolCatalog.astro';
+
+Every tool returns one envelope:
+
+```json
+{
+  "ok": true,
+  "data": {},
+  "error": null,
+  "untrusted": false
+}
+```
+
+`untrusted` is true when `data` contains machine text. Error codes:
+`unauthenticated`, `forbidden`, `invalid_request`, `not_found`,
+`cursor_expired`, `timeout`, `rate_limited`, `denied`, `approval_required`,
+`approval_expired`, `approval_mismatch`, `internal`.
+
+Scopes are hierarchical: `belay.root` implies admin, operate, and read.
+
+<ToolCatalog />

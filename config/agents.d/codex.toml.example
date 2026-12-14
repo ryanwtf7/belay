@@ -1,0 +1,11 @@
+# OpenAI Codex CLI. Installed as /etc/belay/agents.d/codex.toml.
+
+name = "codex"
+command = ["codex"]
+cwd_default = "/srv"
+backend = "tmux"
+restart = "on-failure"
+idle_ms = 4000
+ready_regex = "^\\s*[>›]\\s*$"
+approval_regex = "(?i)(approve|allow|yes/no|\\[y/n\\])"
+env = { TERM = "xterm-256color" }

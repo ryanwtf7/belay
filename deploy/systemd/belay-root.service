@@ -1,0 +1,26 @@
+[Unit]
+Description=Belay privileged helper (approval-gated)
+Documentation=https://ryanwtf7.github.io/belay/security/threat-model/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/local/bin/belay-root --config /etc/belay/belay.toml
+Restart=on-failure
+RestartSec=2
+
+Environment=RUST_LOG=info,belay=info
+
+# The helper must be able to run approved commands as root. It is protected by
+# the approval table and the socket's group permissions, not by capability
+# dropping.
+NoNewPrivileges=false
+ProtectSystem=false
+ProtectHome=false
+PrivateTmp=false
+
+[Install]
+WantedBy=multi-user.target

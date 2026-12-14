@@ -1,0 +1,43 @@
+---
+title: System and Docker
+description: Host metrics, systemd, and container inspection.
+---
+
+## Host status
+
+`host_status` reads `/proc` and `df` directly:
+
+- CPU count and 1/5/15-minute load
+- Memory total, available, used
+- Root filesystem total, used, available, percent
+- Network receive/transmit counters
+- Uptime
+
+No shell command is involved.
+
+## systemd
+
+```json
+{ "unit": "nginx.service" }
+```
+
+- `service_status` — `ActiveState`, `SubState`, `MainPID`, `ExecMainStatus`,
+  `UnitFileState`
+- `service_logs` — `journalctl -u`, up to 2,000 lines
+- `service_restart` — operate scope
+
+Unit names are validated; names beginning with `-` are rejected to prevent flag
+injection.
+
+## Docker
+
+- `docker_ps` — running containers
+- `docker_logs` — `--tail` lines for a container
+
+Container names are validated the same way. A missing Docker daemon returns an
+internal error rather than an empty list.
+
+## Limits
+
+Logs are capped by the MCP output limit and are redacted before return. For long
+output, read with a line limit instead of requesting everything.

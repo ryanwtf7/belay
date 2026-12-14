@@ -1,0 +1,79 @@
+---
+title: Agent sessions
+description: Start agents, read lossless output, wait for state, and use tmux adoption.
+---
+
+## Definitions
+
+Agents come from `/etc/belay/agents.d/*.toml`.
+
+```toml
+name = "claude-code"
+command = ["claude"]
+cwd_default = "/srv"
+backend = "tmux"              # or "pty"
+restart = "on-failure"
+idle_ms = 4000
+ready_regex = "^[>›]\\s*$"
+approval_regex = "(?i)(allow|approve|\\[y/n\\])"
+env = { TERM = "xterm-256color" }
+```
+
+Examples for Claude Code, Codex, OpenCode, Cursor, Antigravity, Kiro, Gemini,
+and a generic shell ship in `config/agents.d/`.
+
+## Start
+
+```json
+{ "agent_type": "claude-code", "cwd": "/srv/app", "prompt": "review the failing test" }
+```
+
+The daemon starts the process, captures output, and returns a session id.
+
+## Read by cursor
+
+```json
+{ "id": "01J...", "since_cursor": 48213, "wait_ms": 25000, "max_bytes": 65536 }
+```
+
+- `cursor` is a byte offset, not a time window.
+- `wait_ms` long-polls locally; the HTTP request stays under 25 seconds.
+- `oldest_cursor` is the first retained byte after log compaction.
+- A cursor below `oldest_cursor` returns `cursor_expired` and names the oldest
+  offset.
+
+`mode` selects `text` (ANSI stripped), `raw`, or `screen` (terminal snapshot).
+
+## Send input
+
+```json
+{ "id": "01J...", "text": "yes, run the tests", "enter": true }
+```
+
+`session_key` sends `C-c`, `Escape`, `Enter`, `Tab`, arrows, or `Backspace`.
+Sending input does not fabricate output; read after sending.
+
+## Wait for state
+
+```json
+{ "id": "01J...", "until": "awaiting_input", "timeout_ms": 25000 }
+```
+
+`until` is `idle`, `awaiting_input`, `exit`, or `regex` plus a `regex` field.
+The daemon refreshes state once per second using `idle_ms` and the agent's
+patterns.
+
+## tmux adoption
+
+```json
+{ "target": "work:0.0", "name": "existing-agent" }
+```
+
+Adoption attaches `pipe-pane` to the existing target. It does not restart the
+agent. Adopted sessions cannot be restarted by Belay; stop them if needed.
+
+## Durability
+
+tmux sessions survive `belayd` restarts. PTY children keep running, but the new
+daemon cannot reattach to the old PTY master; those sessions are marked failed.
+Use the tmux backend for agents that must remain interactive across restarts.

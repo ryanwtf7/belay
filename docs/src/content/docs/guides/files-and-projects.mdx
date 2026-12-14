@@ -1,0 +1,66 @@
+---
+title: Files and projects
+description: The path jail, atomic writes, search, patches, and named project tasks.
+---
+
+## Path jail
+
+Every `fs_*` tool canonicalizes the path, resolves symlinks, and requires the
+result to start with an allowed root.
+
+```toml
+[paths]
+allowed_roots = ["/srv", "/root"]
+deny = ["**/*.pem", "**/.env"]
+```
+
+Always denied below root scope: `/etc/belay/secrets`, `/var/lib/belay/audit`,
+the state databases, and any configured deny glob. `..` and symlink escapes are
+rejected after resolution, not before.
+
+## Read and write
+
+```json
+{ "path": "/srv/app/src/main.rs", "offset": 0, "limit": 65536 }
+```
+
+Writes are atomic: temp file in the same directory, `fsync`, optional mode, then
+rename. `fs_write` and `fs_patch` require the admin scope.
+
+## Search
+
+```json
+{ "pattern": "TODO\\(ryan\\)", "root": "/srv/app" }
+```
+
+Search walks at most 5,000 entries, skips `.git`, `target`, `node_modules`, and
+`.cache`, ignores binary files, and returns at most 200 matches.
+
+## Patch
+
+```json
+{
+  "path": "/srv/app/src/main.rs",
+  "unified_diff": "--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+}
+```
+
+The diff is checked before applying: every `---`/`+++` header must refer to the
+requested file. Absolute paths, `..`, and other targets are refused. Standard
+`a/`/`b/` prefixes are handled.
+
+## Projects
+
+`/etc/belay/projects.toml` names paths and tasks:
+
+```toml
+[projects.app]
+path = "/srv/app"
+description = "Web app"
+[projects.app.tasks]
+test = "cargo test"
+deploy = "git pull --ff-only && make deploy"
+```
+
+`project_list` and `project_info` are read-only. `project_run` starts a detached
+job in the project directory, subject to the same command policy.

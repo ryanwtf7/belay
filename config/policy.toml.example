@@ -1,0 +1,37 @@
+# Belay policy (draft shape; enforced from M6).
+# Deny always wins over allow. Paths are canonicalized before matching.
+
+[defaults]
+tier = "read"                 # tools without an explicit tier are read-only
+approval_ttl_s = 300          # out-of-band approvals expire after five minutes
+
+[paths]
+# fs_* tools are jailed to these roots.
+allowed_roots = ["/srv", "/root"]
+# Never readable through fs_*, even with admin scope.
+deny = [
+  "/etc/belay/secrets",
+  "/root/.ssh/id_*",
+  "**/*.pem",
+  "**/.env",
+]
+
+[commands]
+# Always require an approval, even in operate tier.
+approval_required = [
+  "rm -rf*",
+  "dd *",
+  "mkfs*",
+  "iptables*",
+  "ufw *",
+  "systemctl *ssh*",
+  "chmod -R * /",
+]
+# Never allowed, even with an approval.
+deny = [
+  "rm -rf /",
+  "rm -rf /*",
+  ":(){ :|:& };:",
+  "shutdown*",
+  "reboot*",
+]

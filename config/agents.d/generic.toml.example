@@ -1,0 +1,12 @@
+# Generic agent definition. Copy and edit for any CLI that reads a prompt on
+# stdin and prints to a terminal.
+
+name = "generic"
+command = ["bash", "-l"]
+cwd_default = "/srv"
+backend = "pty"
+restart = "never"
+idle_ms = 3000
+ready_regex = "^\\$\\s*$"
+approval_regex = "(?i)(password|passphrase|\\[y/n\\])"
+env = { TERM = "xterm-256color" }

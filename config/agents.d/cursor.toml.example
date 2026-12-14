@@ -1,0 +1,11 @@
+# Cursor CLI (cursor-agent). Installed as /etc/belay/agents.d/cursor.toml.
+
+name = "cursor"
+command = ["cursor-agent"]
+cwd_default = "/srv"
+backend = "tmux"
+restart = "on-failure"
+idle_ms = 4000
+ready_regex = "^\\s*[>›]\\s*$"
+approval_regex = "(?i)(allow|approve|accept|\\[y/n\\])"
+env = { TERM = "xterm-256color" }

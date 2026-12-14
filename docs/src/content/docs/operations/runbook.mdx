@@ -1,0 +1,90 @@
+---
+title: Runbook
+description: Logs, state, approvals, kill switches, notifications, backups, and common failures.
+---
+
+## Services
+
+```bash
+sudo systemctl status belay-root belayd belay-mcp
+journalctl -u belay-root -u belayd -u belay-mcp -f
+sudo belayctl doctor
+```
+
+## State
+
+| Path | Contents |
+| --- | --- |
+| `/var/lib/belay/auth.sqlite3` | OAuth clients, codes, refresh tokens |
+| `/var/lib/belay/state.sqlite3` | sessions, jobs, events, watches, approvals |
+| `/var/lib/belay/sessions/` | `output.log` per session |
+| `/var/lib/belay/jobs/` | `stdout.log`, `stderr.log`, `exit.json` |
+| `/var/lib/belay/audit/audit.jsonl` | hash-chained audit |
+| `/run/belay/` | IPC sockets |
+
+## Backups
+
+Back up `/etc/belay` and `/var/lib/belay`. Treat backups as secrets: the config
+contains notification tokens, and the databases contain agent output. The
+signing key and TOTP seed are in `/etc/belay/secrets` (`root:root 0700`).
+
+## Notifications
+
+```toml
+[notify]
+ntfy_url = "https://ntfy.sh"
+ntfy_topic = "your-topic"
+# or
+telegram_token = "123456:..."
+telegram_chat_id = "123456789"
+```
+
+Restart `belayd`. Use `notify_test` with an admin token, or wait for a job finish
+or `awaiting_input` event. Telegram also carries root Approve/Deny buttons; the
+chat id must match.
+
+## Kill switches
+
+```bash
+sudo belayctl lockdown          # refuse scopes above read
+sudo belayctl panic             # stop MCP, revoke refresh tokens, rotate key
+sudo belayctl unlock            # clear panic/lockdown, start MCP
+sudo belayctl audit verify      # verify hash chain
+```
+
+Lockdown cannot be disabled through MCP. Panic forces every client to
+re-authenticate.
+
+## Root approvals
+
+```bash
+sudo belayctl approve <id> --totp <code>
+```
+
+Approvals expire in five minutes and are bound to the exact command and cwd.
+After approval, Claude calls `root_run_approved(id)`.
+
+## Agent state
+
+- tmux sessions survive a daemon restart.
+- PTY sessions keep running but are marked failed after a daemon restart; the
+  old PTY master cannot be reattached.
+- `session_screen` is the fastest way to see what an agent is asking.
+
+## Common failures
+
+| Symptom | Check |
+| --- | --- |
+| `belayd is not running` | `systemctl status belayd`, socket path in config |
+| 401 on every call | Token expired; re-authenticate the connector |
+| 403 on a tool | Token scope below the tool's tier |
+| `cursor_expired` | Log compacted; resend with the `oldest_cursor` value |
+| Root helper unavailable | `systemctl status belay-root`, socket ownership |
+| Telegram buttons do nothing | Wrong chat id, expired approval, bot not polling |
+| Disk pressure | Session log cap and job logs under `/var/lib/belay` |
+
+## Disk
+
+Session output is capped by `daemon.session_log_cap_mb`. When the cap is hit the
+oldest chunk is rotated to `output.log.1` and the byte base advances. Job logs
+are not rotated automatically; archive or delete old job directories.

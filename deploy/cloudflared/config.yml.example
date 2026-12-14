@@ -1,0 +1,14 @@
+# Example Cloudflare Tunnel configuration.
+# Install at /etc/cloudflared/config.yml and replace the tunnel UUID and
+# hostname. Put a Cloudflare Access application in front of the hostname.
+
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json
+
+ingress:
+  - hostname: belay.example.com
+    service: http://127.0.0.1:8443
+    originRequest:
+      connectTimeout: 10s
+      noTLSVerify: false
+  - service: http_status:404

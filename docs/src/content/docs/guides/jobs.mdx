@@ -1,0 +1,52 @@
+---
+title: Background jobs
+description: Detached commands, cursored logs, timeouts, and recovery.
+---
+
+`job_start` returns immediately. The command runs under `setsid`, outside the
+MCP request lifetime.
+
+```json
+{
+  "command": "cargo test --workspace",
+  "cwd": "/srv/belay",
+  "timeout_s": 1800
+}
+```
+
+Each job gets `/var/lib/belay/jobs/<id>/`:
+
+- `stdout.log`
+- `stderr.log`
+- `exit.json`
+
+## Poll or wait
+
+```json
+{ "id": "01J...", "timeout_ms": 25000 }
+```
+
+`job_wait` returns when the job leaves `queued`/`running` or the timeout is hit.
+`job_status` is a point-in-time read.
+
+## Tail
+
+```json
+{ "id": "01J...", "since": 0, "max_bytes": 65536 }
+```
+
+The result carries `stdout_cursor` and `stderr_cursor`. Use each cursor for its
+stream; one shared cursor can re-read the shorter stream.
+
+## Limits
+
+- Concurrency is capped by `daemon.max_jobs`.
+- `timeout_s = 0` uses `daemon.default_job_timeout_s`.
+- Commands matching `policy.commands.approval_required` are refused here and must
+  go through the approval path. Hard-denied commands never run.
+
+## Recovery
+
+The daemon reconciles running jobs on boot using `/proc` and the exit file. If
+the process disappeared without an exit code, the job is marked failed. If the
+exit file exists, the real code wins.

@@ -1,0 +1,69 @@
+---
+title: Architecture
+description: The daemon split, cursor model, session backends, and the approval path.
+---
+
+## Shape
+
+```
+Claude mobile/web
+  |  HTTPS + OAuth
+Cloudflare Tunnel + Access -> 127.0.0.1:8443
+  |
+belay-mcp   stateless MCP server          user: belay
+  |  /run/belay/belayd.sock
+belayd      sessions, jobs, events        user: belay
+  |  /run/belay/root.sock
+belay-root  privileged helper             user: root
+```
+
+Long-lived state belongs to `belayd`. `belay-mcp` can restart without killing an
+agent or job. Claude reads by byte cursor; the daemon appends output to disk and
+compacts only the oldest chunks.
+
+## Components
+
+- **`belay-mcp`** — Streamable HTTP, OAuth discovery/token endpoints, tools,
+  resources, prompts, bearer validation, per-tool rate limits, redaction.
+- **`belayd`** — SQLite state, session logs, job logs, event journal, watches,
+  audit chain, notifications.
+- **`belay-root`** — claims one approved command, rechecks hash/expiry/policy,
+  runs it with a cleared environment and a 120-second timeout.
+- **`belayctl`** — init, local token, doctor, approve, audit verify, lockdown,
+  panic, unlock.
+
+## Sessions
+
+PTY uses `portable-pty` plus a reader thread and append-only log. tmux uses
+`new-session` and `pipe-pane`; adoption attaches to an existing target. The
+detector refreshes state once per second using the agent's idle threshold and
+patterns.
+
+PTY children keep running if the daemon exits, but the new daemon cannot
+reattach to the PTY master. Those sessions are marked failed. tmux is the durable
+backend.
+
+## Jobs
+
+`setsid sh -c '<command>; write exit code'` with stdout/stderr redirected to
+files. The daemon waits in a blocking task, enforces timeout and kill, and
+reconciles running jobs from `/proc` plus the exit file on boot.
+
+## Events and approvals
+
+Events are SQLite rows with an autoincrement sequence used as the cursor. The
+journal powers `events_since`, watches, and notifications. Telegram pollers turn
+button callbacks into approval decisions; the chat id is checked.
+
+## Decisions
+
+- Scope hierarchy: root implies admin implies operate implies read.
+- Both the bare origin and `origin + /mcp` are accepted as token audience.
+- DCR, not CIMD; CIMD needs an SSRF-safe fetcher.
+- JSON responses; long polls stay under one request/response.
+- Separate WAL databases for auth and daemon state.
+
+## Not built
+
+The multi-VPS hub: outbound mTLS links, host routing, merged cursors. Every row
+already carries a `host` column, so this is additive.

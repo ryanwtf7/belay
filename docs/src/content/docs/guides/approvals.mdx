@@ -1,0 +1,67 @@
+---
+title: Root approvals
+description: Why the model cannot approve itself, and how the owner approves a command.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+`root_exec` never runs anything. It creates a pending approval and returns its
+id. The approval is bound to:
+
+```
+sha256(cwd + "\n" + command)
+```
+
+It expires after five minutes and can be used once.
+
+<Aside type="danger" title="The important rule">
+Approval must happen outside the MCP channel. A prompt-injected model can request
+root, but it cannot move the request to approved. That requires the owner's TOTP
+or a Telegram callback from the configured chat.
+</Aside>
+
+## Approve over SSH
+
+```bash
+sudo belayctl approve <approval-id> --totp <code>
+```
+
+The TOTP step is claimed atomically and cannot be replayed.
+
+## Approve with Telegram
+
+Add to `[notify]`:
+
+```toml
+telegram_token = "123456:..."
+telegram_chat_id = "123456789"
+```
+
+`belayd` long-polls `getUpdates`. Approve/Deny buttons carry the approval id; the
+callback is accepted only from the configured chat. The bot answers the callback
+and emits an `approval_decided` event.
+
+## Run it
+
+After approval:
+
+```json
+{ "id": "01J..." }
+```
+
+`root_run_approved` passes the id to `belay-root`. The helper:
+
+1. Claims the approval once, atomically.
+2. Recomputes and compares the command hash.
+3. Checks the tier, expiry, and policy deny list.
+4. Runs `timeout 120 sh -c <command>` with a cleared environment and `PATH`.
+5. Returns stdout, stderr, exit code, and a truncation flag.
+
+Output is capped at 64 KB per stream. Approval id is not a secret; replay is
+blocked by state and hash.
+
+## Expiry and denial
+
+Pending, approved, denied, expired, and used states are explicit. A denied or
+expired approval cannot be revived. A mismatch between the stored hash and the
+command fails with `approval_mismatch`.

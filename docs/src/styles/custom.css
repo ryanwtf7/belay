@@ -1,0 +1,281 @@
+:root {
+  --sl-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sl-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  --sl-color-accent-low: #dbeafe;
+  --sl-color-accent: #0b63ce;
+  --sl-color-accent-high: #073a73;
+
+  --belay-card: #ffffff;
+  --belay-card-line: #dde5ef;
+  --belay-glow: rgba(11, 99, 206, 0.12);
+}
+
+:root[data-theme='dark'] {
+  --sl-color-accent-low: #0d2b3a;
+  --sl-color-accent: #3bb7f0;
+  --sl-color-accent-high: #b9e2ff;
+
+  --sl-color-bg: #0b1017;
+  --sl-color-bg-nav: #0e1622;
+  --sl-color-bg-sidebar: #0e1622;
+  --sl-color-bg-inline-code: #152032;
+  --sl-color-hairline-light: #1e2c40;
+  --sl-color-hairline: #1a2638;
+  --sl-color-gray-1: #e7edf5;
+  --sl-color-gray-2: #c3cedd;
+  --sl-color-gray-3: #8b9ab0;
+  --sl-color-gray-4: #5c6b82;
+  --sl-color-gray-5: #2d3748;
+  --sl-color-gray-6: #1a2332;
+  --sl-color-black: #0b1017;
+
+  --belay-card: #0e1622;
+  --belay-card-line: #1f2d41;
+  --belay-glow: rgba(59, 183, 240, 0.14);
+}
+
+* {
+  scrollbar-color: var(--sl-color-gray-5) transparent;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, color-mix(in srgb, var(--sl-color-accent) 10%, transparent), transparent 70%);
+}
+
+.site-title {
+  letter-spacing: -0.025em;
+  font-weight: 650;
+}
+
+header.header {
+  backdrop-filter: blur(12px);
+  background-color: color-mix(in srgb, var(--sl-color-bg-nav) 86%, transparent);
+  border-bottom: 1px solid var(--sl-color-hairline);
+}
+
+/* Search behaves like a command bar. */
+site-search button[data-open-modal] {
+  border-radius: 10px;
+  border-color: var(--sl-color-hairline-light);
+}
+
+/* Hero ------------------------------------------------------------------ */
+
+.hero {
+  padding-block: 4rem 2.5rem;
+  gap: 3rem;
+}
+
+.hero h1 {
+  letter-spacing: -0.045em;
+  font-size: clamp(2.6rem, 6vw, 4.6rem);
+  line-height: 1.02;
+}
+
+.hero .tagline {
+  max-width: 34rem;
+  color: var(--sl-color-gray-2);
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.hero img {
+  border-radius: 22px;
+  border: 1px solid var(--belay-card-line);
+  box-shadow: 0 24px 70px -28px var(--belay-glow);
+}
+
+.hero .actions {
+  gap: 0.7rem;
+}
+
+.sl-link-button.primary {
+  border-radius: 999px;
+  padding-inline: 1.15rem;
+  box-shadow: 0 8px 24px -12px var(--belay-glow);
+}
+
+.sl-link-button.minimal {
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 999px;
+  padding-inline: 1.15rem;
+}
+
+/* Landing bits ---------------------------------------------------------- */
+
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 2.5rem 0 3rem;
+  border: 1px solid var(--belay-card-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--belay-card-line);
+}
+
+.stat-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1rem 1.15rem;
+  background: var(--belay-card);
+}
+
+.stat-strip strong {
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  color: var(--sl-color-white);
+}
+
+.stat-strip span {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-xs);
+}
+
+.card-grid {
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.card {
+  position: relative;
+  border: 1px solid var(--belay-card-line);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--belay-card) 92%, var(--sl-color-accent) 8%), var(--belay-card));
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--belay-card-line) 45%, var(--sl-color-accent));
+  transform: translateY(-2px);
+}
+
+.card .title {
+  letter-spacing: -0.015em;
+}
+
+.card .icon {
+  color: var(--sl-color-accent);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.58rem;
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 999px;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-2);
+  background: var(--sl-color-bg-inline-code);
+}
+
+.badge strong {
+  color: #3dd6c4;
+  font-weight: 600;
+}
+
+/* Content --------------------------------------------------------------- */
+
+.sl-markdown-content {
+  line-height: 1.7;
+}
+
+.sl-markdown-content h2 {
+  letter-spacing: -0.025em;
+  margin-top: 3rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--sl-color-hairline);
+}
+
+.sl-markdown-content h3 {
+  letter-spacing: -0.015em;
+  margin-top: 2rem;
+}
+
+.sl-markdown-content pre {
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 12px;
+}
+
+.sl-markdown-content :not(pre) > code {
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--sl-color-hairline-light) 70%, transparent);
+}
+
+.sl-markdown-content table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--sl-text-sm);
+}
+
+.sl-markdown-content th {
+  background: color-mix(in srgb, var(--sl-color-bg-nav) 88%, var(--sl-color-accent) 12%);
+  text-align: left;
+}
+
+.sl-markdown-content th,
+.sl-markdown-content td {
+  border-bottom: 1px solid var(--sl-color-hairline);
+  padding: 0.6rem 0.8rem;
+}
+
+.sl-markdown-content tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Sidebar --------------------------------------------------------------- */
+
+.sidebar-pane {
+  border-inline-end: 1px solid var(--sl-color-hairline);
+}
+
+.sidebar-content a {
+  border-radius: 7px;
+}
+
+.sidebar-content a[aria-current='page'] {
+  background: color-mix(in srgb, var(--sl-color-accent) 14%, transparent);
+  color: var(--sl-color-white);
+  font-weight: 600;
+}
+
+.right-sidebar {
+  border-inline-start: 1px solid var(--sl-color-hairline);
+}
+
+/* Mobile ---------------------------------------------------------------- */
+
+@media (max-width: 50rem) {
+  .hero {
+    padding-block: 2rem 1.5rem;
+    gap: 1.5rem;
+  }
+
+  .hero img {
+    border-radius: 16px;
+  }
+
+  .stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-block: 1.5rem 2rem;
+  }
+
+  .sl-markdown-content h2 {
+    margin-top: 2.2rem;
+  }
+}

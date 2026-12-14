@@ -1,0 +1,65 @@
+---
+title: Install
+description: Requirements, filesystem layout, systemd units, and ownership.
+---
+
+## Requirements
+
+- Linux with systemd
+- Rust 1.85+ for source builds
+- tmux 3.x if you want sessions that survive a daemon restart
+- A Cloudflare account for the public connector
+- An authenticator app for the owner TOTP
+
+## What the installer does
+
+```bash
+sudo ./deploy/install.sh
+```
+
+- Builds `belay-mcp`, `belayd`, `belay-root`, and `belayctl`
+- Creates the unprivileged `belay` user and group
+- Creates `/etc/belay`, `/etc/belay/secrets`, `/var/lib/belay`, `/run/belay`
+- Installs the three systemd units
+- Copies configuration and agent examples
+
+`belayctl init` then creates the secrets, config, auth database, state database,
+session/job directories, and audit directory. It prints the TOTP enrollment URL.
+
+## Layout
+
+| Path | Owner | Mode | Contents |
+| --- | --- | --- | --- |
+| `/etc/belay` | `root:belay` | 0750 | `belay.toml`, policy, projects, agents |
+| `/etc/belay/secrets` | `root:root` | 0700 | password hash, JWT key, TOTP seed |
+| `/var/lib/belay` | `belay:belay` | 0750 | databases, logs, audit, session/job output |
+| `/run/belay` | `root:belay` | 0770 | IPC sockets |
+
+`belay-mcp` receives the secret files through systemd `LoadCredential=`, so the
+directory stays root-only while the service remains unprivileged.
+
+## Services
+
+```bash
+sudo systemctl enable --now belay-root belayd belay-mcp
+sudo systemctl status belay-root belayd belay-mcp
+```
+
+`belayd` requires `belay-root` because root execution goes through the socket.
+`belay-mcp` starts after `belayd`.
+
+## Upgrades
+
+```bash
+cd /opt/belay && git pull
+sudo ./deploy/install.sh
+sudo systemctl restart belay-root belayd belay-mcp
+sudo belayctl doctor
+```
+
+## Uninstall
+
+```bash
+sudo ./deploy/uninstall.sh            # keep /etc/belay and /var/lib/belay
+sudo ./deploy/uninstall.sh --purge    # remove everything
+```

@@ -1,0 +1,75 @@
+---
+title: Threat model
+description: Assets, adversaries, controls, and accepted gaps after M7.
+---
+
+## Assets
+
+- The VPS and everything reachable as root.
+- Agent sessions and transcripts.
+- OAuth signing key, TOTP seed, owner password hash.
+- Project files and git credentials.
+- The audit trail.
+
+## Adversaries
+
+1. Prompt-injected model reading hostile logs, files, or web content.
+2. Network attacker reaching the public connector.
+3. Stolen phone or laptop token.
+4. Local unprivileged process.
+5. Malicious client registration.
+
+## Trust boundaries
+
+- Internet → Cloudflare Access → tunnel → `belay-mcp` loopback.
+- `belay-mcp` → `/run/belay/belayd.sock` → `/run/belay/root.sock`.
+- Tool results → model context: machine text is untrusted data.
+- Approval request → SSH + TOTP or Telegram callback from the configured chat.
+
+## Controls
+
+| Threat | Control |
+| --- | --- |
+| Port scan | Loopback bind enforced; tunnel only |
+| Unauthorized MCP calls | Bearer JWT; no bypass mode |
+| Token theft | 15-minute audience-bound tokens; refresh rotation |
+| Code interception | PKCE S256; one-time 5-minute codes |
+| Login brute force | Argon2id + TOTP; 5 failures → 60-second lockout |
+| TOTP replay | Step claimed atomically |
+| Login CSRF | One-time nonce cookie bound to the request |
+| Scope escalation | `allowed_scopes`; root opt-in |
+| Redirect hijack | Exact redirect URI match |
+| Secret exposure | Root-only secrets; systemd credentials; no secrets in errors |
+| Output leakage | Recursive redaction at the MCP boundary |
+| Path escape | Canonicalization, roots, deny globs, atomic writes |
+| Command injection | No shell interpolation of untrusted args; policy deny list |
+| Resource exhaustion | Per-tool bucket, output caps, job/session caps |
+| Prompt injection | `untrusted` envelope + instructions; no approval in results |
+| Self-approved root | No MCP tool can approve an approval |
+| Replayed approval | One-time claim, command hash, 5-minute expiry |
+| Channel spoofing | TOTP over SSH, or Telegram chat-id check |
+| Audit tampering | Hash-chained JSONL; `belayctl audit verify` |
+| Runaway access | Lockdown and panic |
+
+## Accepted gaps
+
+- PTY sessions do not survive a daemon restart; tmux sessions do.
+- DCR is open to the tunnel, gated by login and Access. DCR rate limiting is not
+  implemented.
+- CIMD is deferred.
+- Telegram polling is single-owner.
+- Watch regexes are per-chunk; a match spanning chunks can be missed.
+- No continuous fuzz target; IPC and path parsing have unit and adversarial
+  tests.
+- No multi-VPS hub yet; rows already carry a `host` column.
+- OAuth tables live in a separate `auth.sqlite3`.
+- No browser Origin/CORS enforcement; the client is not a browser.
+
+## Must not relax
+
+- Root approvals never travel through MCP.
+- Results never contain approval tokens.
+- Machine text is marked untrusted and redacted.
+- MCP never binds publicly.
+- `belay-mcp` and `belayd` stay unprivileged.
+- Lockdown cannot be disabled through MCP.

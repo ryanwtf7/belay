@@ -1,0 +1,56 @@
+---
+title: Releases
+description: Versioning, changelog rules, tag-driven binaries, and the container image.
+---
+
+## Version source
+
+The version lives once in `[workspace.package] version` in `Cargo.toml`.
+Internal `belay-*` path dependencies carry the same constraint; update them when
+the version crosses a minor or major boundary.
+
+## Process
+
+1. Update the version and path constraints.
+2. Add `## [x.y.z] - YYYY-MM-DD` to `CHANGELOG.md`.
+3. Commit.
+4. Tag and push:
+
+   ```bash
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+## Release workflow
+
+`.github/workflows/release.yml` runs on `v*` tags:
+
+- Verifies the tag equals the crate version.
+- Extracts the matching changelog section.
+- Builds `belay-mcp` and `belayctl`.
+- Packages a tarball with config, docs, deploy files, and `SHA256SUMS`.
+- Creates the GitHub release with the changelog as notes.
+
+A mismatched tag or a missing changelog section fails the release.
+
+## Container image
+
+`.github/workflows/package.yml` publishes `ghcr.io/ryanwtf7/belay` with semver,
+`latest`, and commit tags. The image runs `belay-mcp` as UID 10001.
+
+The MCP server refuses non-loopback binds, so run with host networking:
+
+```bash
+docker run --rm --network host \
+  -v /etc/belay:/etc/belay:ro \
+  -v /var/lib/belay:/var/lib/belay \
+  ghcr.io/ryanwtf7/belay:latest
+```
+
+Make the GHCR package public if anonymous pulls are intended. The systemd
+installation remains the production path.
+
+## Supply chain
+
+CI runs formatting, clippy, tests, rustdoc, and `cargo-deny`. CodeQL analyzes
+Rust and workflow files on push, pull request, and a weekly schedule.

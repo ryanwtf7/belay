@@ -1,0 +1,217 @@
+---
+import { toolGroups } from '../data/tools';
+
+const total = toolGroups.reduce((sum, group) => sum + group.tools.length, 0);
+---
+
+<div class="catalog">
+  <nav class="jump" aria-label="Tool groups">
+    {toolGroups.map((group) => (
+      <a href={`#${group.id}`}>
+        {group.title}
+        <span>{group.tools.length}</span>
+      </a>
+    ))}
+  </nav>
+
+  <p class="count">{total} tools across {toolGroups.length} groups.</p>
+
+  {toolGroups.map((group) => (
+    <section class="group" id={group.id}>
+      <header class="group-head">
+        <h2>{group.title}</h2>
+        <p>{group.blurb}</p>
+      </header>
+
+      <div class="cards">
+        {group.tools.map((tool) => (
+          <article class="tool" id={tool.name}>
+            <div class="tool-head">
+              <code class="name">{tool.name}</code>
+              <span class={`scope scope-${tool.scope}`}>{tool.scope}</span>
+              <a class="anchor" href={`#${tool.name}`} aria-label={`Link to ${tool.name}`}>#</a>
+            </div>
+            <p class="desc">{tool.description}</p>
+            {tool.args ? (
+              <div class="signature"><span>args</span><code>{tool.args}</code></div>
+            ) : (
+              <div class="signature"><span>args</span><code>none</code></div>
+            )}
+            {tool.returns && (
+              <div class="returns"><span>returns</span><code>{tool.returns}</code></div>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+  ))}
+</div>
+
+<style>
+  .catalog {
+    --card: var(--sl-color-bg-nav);
+    --line: var(--sl-color-hairline-light);
+  }
+
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.5rem 0 0.75rem;
+  }
+
+  .jump a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    text-decoration: none;
+  }
+
+  .jump a:hover {
+    color: var(--sl-color-white);
+    border-color: var(--sl-color-accent);
+  }
+
+  .jump span {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .count {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    margin-bottom: 2rem;
+  }
+
+  .group {
+    margin: 2.5rem 0;
+    scroll-margin-top: 6rem;
+  }
+
+  .group-head h2 {
+    margin-bottom: 0.25rem;
+    letter-spacing: -0.02em;
+  }
+
+  .group-head p {
+    margin-top: 0;
+    color: var(--sl-color-gray-2);
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+    gap: 0.9rem;
+    margin-top: 1rem;
+  }
+
+  .tool {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-width: 0;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--card) 94%, var(--sl-color-accent) 6%), var(--card));
+    scroll-margin-top: 6rem;
+  }
+
+  .tool:target {
+    border-color: var(--sl-color-accent);
+    box-shadow: 0 0 0 1px var(--sl-color-accent);
+  }
+
+  .tool-head {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  .name {
+    font-weight: 600;
+    font-size: var(--sl-text-sm);
+    overflow-wrap: anywhere;
+    background: none;
+    padding: 0;
+    color: var(--sl-color-white);
+  }
+
+  .scope {
+    margin-left: auto;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-2);
+    white-space: nowrap;
+  }
+
+  .scope-read { color: #8ecaff; border-color: #2a5f8a; }
+  .scope-operate { color: #3dd6c4; border-color: #246b63; }
+  .scope-admin { color: #f2cc60; border-color: #6f5a22; }
+  .scope-root { color: #ff9b8f; border-color: #7a3a34; }
+
+  .anchor {
+    color: var(--sl-color-gray-4);
+    text-decoration: none;
+    font-size: 0.9rem;
+    opacity: 0;
+  }
+
+  .tool:hover .anchor,
+  .anchor:focus-visible {
+    opacity: 1;
+  }
+
+  .desc {
+    margin: 0;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    line-height: 1.55;
+  }
+
+  .signature,
+  .returns {
+    display: grid;
+    grid-template-columns: 3.4rem minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: baseline;
+    font-size: var(--sl-text-xs);
+  }
+
+  .signature span,
+  .returns span {
+    color: var(--sl-color-gray-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.65rem;
+  }
+
+  .signature code,
+  .returns code {
+    background: none;
+    padding: 0;
+    color: var(--sl-color-gray-1);
+    overflow-wrap: anywhere;
+    font-size: var(--sl-text-xs);
+  }
+
+  .signature code {
+    color: #9fd6ff;
+  }
+
+  .returns code {
+    color: #f2cc60;
+  }
+</style>

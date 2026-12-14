@@ -1,0 +1,8 @@
+target
+.git
+.github
+docs
+dist
+release-notes.md
+*.log
+.env

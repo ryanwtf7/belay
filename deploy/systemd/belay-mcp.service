@@ -1,0 +1,49 @@
+[Unit]
+Description=Belay MCP control plane
+Documentation=https://ryanwtf7.github.io/belay/project/architecture/
+After=network-online.target belayd.service
+Wants=network-online.target belayd.service
+
+[Service]
+Type=simple
+User=belay
+Group=belay
+ExecStart=/usr/local/bin/belay-mcp --config /etc/belay/belay.toml
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=10
+
+# Secrets are copied into $CREDENTIALS_DIRECTORY, readable only by this unit.
+LoadCredential=owner.pw:/etc/belay/secrets/owner.pw
+LoadCredential=oauth_signing.key:/etc/belay/secrets/oauth_signing.key
+LoadCredential=totp.secret:/etc/belay/secrets/totp.secret
+
+Environment=RUST_LOG=info,belay=info
+
+# Hardening. The MCP process needs only loopback networking, the auth DB, and
+# its credentials.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RemoveIPC=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6
+SystemCallArchitectures=native
+ReadOnlyPaths=/etc/belay
+ReadWritePaths=/var/lib/belay
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

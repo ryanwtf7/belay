@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Belay">
+  <rect width="64" height="64" rx="14" fill="#0e1726"/>
+  <path d="M19 47V17h13.5c7.2 0 11.5 3.2 11.5 8.6 0 3.6-2 6.4-5.6 7.6 4.5 1 7.1 3.9 7.1 8.4C45.5 47.6 40 51 32 51H19V47Zm8-18h5.4c3.4 0 5.3-1.3 5.3-3.9 0-2.6-1.9-3.9-5.3-3.9H27v7.8Zm0 14.8h5.9c3.8 0 5.8-1.4 5.8-4.2 0-2.8-2-4.2-5.8-4.2H27v8.4Z" fill="#f4f7fb"/>
+  <circle cx="47" cy="17" r="6.5" fill="none" stroke="#3dd6c4" stroke-width="3"/>
+</svg>
