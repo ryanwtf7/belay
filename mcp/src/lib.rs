@@ -156,27 +156,6 @@ pub async fn require_bearer(
     }
 }
 
-#[cfg(test)]
-mod bearer_tests {
-    use super::*;
-
-    #[test]
-    fn accepts_api_key_header_with_optional_bearer_prefix() {
-        let mut headers = HeaderMap::new();
-        headers.insert("x-api-key", HeaderValue::from_static("raw-token"));
-        assert_eq!(bearer_token(&headers), Some("raw-token"));
-
-        headers.insert("x-api-key", HeaderValue::from_static("Bearer prefixed"));
-        assert_eq!(bearer_token(&headers), Some("prefixed"));
-
-        headers.insert(
-            header::AUTHORIZATION,
-            HeaderValue::from_static("Bearer auth"),
-        );
-        assert_eq!(bearer_token(&headers), Some("auth"));
-    }
-}
-
 fn bearer_token(headers: &HeaderMap) -> Option<&str> {
     let authorization = headers
         .get(header::AUTHORIZATION)
@@ -239,3 +218,24 @@ pub async fn serve(config: Config) -> anyhow::Result<()> {
 
 /// Scope required by the `ping` tool.
 pub const PING_SCOPE: Scope = Scope::Read;
+
+#[cfg(test)]
+mod bearer_tests {
+    use super::*;
+
+    #[test]
+    fn accepts_api_key_header_with_optional_bearer_prefix() {
+        let mut headers = HeaderMap::new();
+        headers.insert("x-api-key", HeaderValue::from_static("raw-token"));
+        assert_eq!(bearer_token(&headers), Some("raw-token"));
+
+        headers.insert("x-api-key", HeaderValue::from_static("Bearer prefixed"));
+        assert_eq!(bearer_token(&headers), Some("prefixed"));
+
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static("Bearer auth"),
+        );
+        assert_eq!(bearer_token(&headers), Some("auth"));
+    }
+}
